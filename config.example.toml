@@ -1,0 +1,87 @@
+# Example configuration for llama-remote.
+#
+# The real config lives at ~/.config/llama-remote/config.toml (never committed
+# anywhere). On first run the tool copies this example there for you - just
+# edit it:
+#
+#   ~/.config/llama-remote/config.toml
+#
+# Note: llama-remote does NOT call a wrapper script on the remote host.
+# The llama-server command is built directly from `args`/`env` below and run
+# over ssh, so the tool has full control over it (start/status/stop).
+# `--host 127.0.0.1 --port <remote_port>` are appended automatically if the
+# args do not already contain `--port`.
+
+# ---------------------------------------------------------------------------
+# VPN profiles.
+# A host references a profile via `vpn = "<name>"`. Omit it for hosts that are
+# reachable without a VPN. The command is started in its own terminal window
+# (alacritty), so you can type your token / sudo password there.
+# ---------------------------------------------------------------------------
+
+[vpn.myvpn]
+command = [
+    "your-vpn-command",
+    "--with", "your", "args",
+]
+# pattern used to detect whether the VPN is already running (passed to pgrep -f)
+running_pattern = "your-vpn-process-pattern"
+# optional: how to stop the VPN. Defaults to: sudo pkill -f <running_pattern>
+# stop_command = ["sudo", "pkill", "-f", "your-vpn-process-pattern"]
+
+# ---------------------------------------------------------------------------
+# Hosts. Each host can serve several models; one server runs per host at a
+# time (starting a new model stops the previous one on that host).
+# ---------------------------------------------------------------------------
+
+[hosts.myhost]
+target = "user@myhost"           # ssh target (required; ssh config alias works too)
+# vpn = "myvpn"                  # uncomment if this host is only reachable via VPN
+remote_dir = "~/apps/llama.cpp"  # working directory on the remote host (required)
+remote_port = 4444               # port llama-server listens on (remote side)
+local_port = 4444                # localhost port the ssh tunnel forwards to
+log_file = "/tmp/llama-remote-myhost.log"  # remote log file (default: /tmp/llama-remote-<host>.log)
+monitor_cmd = "btop"             # command run inside tmux by "Open Monitor" (default: btop)
+tmux_session = "llama-monitor"   # tmux session name (default: llama-monitor)
+
+[hosts.myhost.models.my-model]
+label = "My Model"
+env = { CUDA_DEVICE_ORDER = "PCI_BUS_ID", CUDA_VISIBLE_DEVICES = "0" }
+args = [
+    "./build/bin/llama-server",
+    "-hf", "some/model:Q4_K_XL",
+    "--alias", "my-model",
+    "-ngl", "99",
+    "-fa", "on",
+    "-np", "1",
+    "-c", "32768",
+    "--jinja",
+    "--temp", "1.0",
+    "--top-p", "0.95",
+    "--top-k", "20",
+    "--min-p", "0.0",
+]
+
+# ---------------------------------------------------------------------------
+# A second host that is only reachable via the VPN:
+# ---------------------------------------------------------------------------
+
+[hosts.myotherhost]
+target = "user@myotherhost"
+vpn = "myvpn"
+remote_dir = "~/apps/llama.cpp"
+remote_port = 4444
+local_port = 4443
+
+[hosts.myotherhost.models.my-model]
+label = "My Model"
+args = [
+    "./build/bin/llama-server",
+    "-hf", "some/model:Q4_K_XL",
+    "--alias", "my-model",
+    "-ngl", "99",
+    "-fa", "on",
+    "-np", "1",
+    "-c", "32768",
+    "--jinja",
+]

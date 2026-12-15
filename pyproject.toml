@@ -1,0 +1,21 @@
+[project]
+name = "llama-remote"
+version = "0.1.0"
+description = "Start VPN, a remote llama.cpp server and an ssh tunnel from one terminal UI"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "textual>=8",
+]
+
+[project.scripts]
+llama-remote = "llama_remote:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.9",
+]
